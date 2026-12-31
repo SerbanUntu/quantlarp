@@ -24,6 +24,7 @@ export interface Level {
   readonly mode: "manual" | "bot";
   readonly briefing: readonly string[];
   readonly hints: readonly string[];
+  readonly solution: string;
   readonly panels: readonly Panel[];
   readonly ticks: number;
   readonly tickMillis: number;

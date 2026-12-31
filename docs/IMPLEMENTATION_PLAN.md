@@ -96,7 +96,7 @@ A grid of levels with number, title, topic, how it is played, and best stars. Th
 
 # Progress
 
-The best stars and the latest bot code for each level are saved, in local storage under one versioned key. A "Reset" button brings back the starting code. Data that cannot be read is treated as no progress.
+The best stars and the latest bot code for each level are saved, in local storage under one key. A "Reset" button brings back the starting code. Data that cannot be read is treated as no progress.
 
 # Order of work
 

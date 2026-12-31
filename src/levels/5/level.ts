@@ -191,8 +191,9 @@ export const level5: Level = {
   hints: [
     "Pick one exchange and look at its candles for a few minutes. Then do the same for the others. They do not all behave alike.",
     "Two exchanges have sudden jumps, one of them always up and the other always down. Write down the times at which they happen.",
-    "The jumps on one exchange always come after the same number of minutes. You cannot be fast enough to react, but a limit order that is already waiting there, about 0.12 away from the normal price, does not need to react.",
   ],
+  solution:
+    "The jumps on one exchange always come after the same number of minutes. You cannot be fast enough to react, but a limit order that is already waiting there, about 0.12 away from the normal price, does not need to react.",
   panels: ["chart", "exchanges", "trades"],
   ticks: TICKS,
   tickMillis: 500,

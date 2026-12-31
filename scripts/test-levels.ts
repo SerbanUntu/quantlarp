@@ -8,7 +8,7 @@ import { playReference, playStrategy, SUBMIT_MARKETS, scoreSubmission } from "@/
 
 const SEEDS = 200;
 const SEEDS_PER_JOB = 20;
-const SLOW_HAND_TICKS = 6;
+const SLOW_MANUAL_TICKS = 6;
 const SLOW_BOT_TICKS = 1;
 const PLAYERS = ["nothing", "simple", "reference", "slower reference"] as const;
 
@@ -35,7 +35,7 @@ class DoNothing implements Strategy {
 }
 
 function playSeed(level: Level, seed: string): Outcome[] {
-  const slowTicks = level.mode === "manual" ? SLOW_HAND_TICKS : SLOW_BOT_TICKS;
+  const slowTicks = level.mode === "manual" ? SLOW_MANUAL_TICKS : SLOW_BOT_TICKS;
   const reference = playReference(level, seed);
   const again = level.createReference(new SeededRandom(seed).fork("reference"));
   const sessions = {

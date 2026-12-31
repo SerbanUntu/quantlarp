@@ -218,8 +218,9 @@ export const level11: Level = {
   hints: [
     "Nobody can tell you whether an event ends well or badly. Buying or selling a call and a put with the same strike together is a bet on how far the stock moves, in either direction.",
     "Before an event, add the prices of the call and the put in the middle. This is the move that the market expects. Compare it with how far the stock really moves, for each of the two kinds of event.",
-    "The market expects about the same move every week, but sales figures move the stock much less than that and decisions of the medicines agency move it much more. Take your position in the middle call and put a day before the event, and close it right after.",
   ],
+  solution:
+    "The market expects about the same move every week, but sales figures move the stock much less than that and decisions of the medicines agency move it much more. Take your position in the middle call and put a day before the event, and close it right after.",
   panels: ["chart", "options", "book", "news"],
   ticks: TICKS,
   tickMillis: 500,

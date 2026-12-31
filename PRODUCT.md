@@ -8,7 +8,7 @@ web
 
 ## Users
 
-The first user is its author, who is preparing for a software engineering internship at a quant firm and for trading competitions such as IMC Prosperity and AlgoTrade. The game must also be clear to anybody who opens the public link without an introduction.
+The first user is its author. The game must also be clear to anybody who opens the public link without an introduction.
 
 Their job is to work out how a simulated market behaves, trade on it, and learn a trading idea they can use elsewhere.
 

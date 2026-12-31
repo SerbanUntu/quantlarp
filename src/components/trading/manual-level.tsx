@@ -19,11 +19,11 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { type Venue, venueKey } from "@/domain/instrument";
 import type { Level } from "@/levels/level";
 import { formatCandleLength, formatClock } from "@/lib/format";
-import { HandGame, SPEEDS, type Speed } from "@/lib/manual-game";
+import { ManualGame, SPEEDS, type Speed } from "@/lib/manual-game";
 import { quoteOptions } from "@/market/option-quotes";
 import { progressStore } from "@/progress/progress-store";
 
-function TimeBar({ game }: { game: HandGame }) {
+function TimeBar({ game }: { game: ManualGame }) {
   const { level, session, isPaused, speed } = game;
   const tick = Math.min(session.market.tick, level.ticks);
   return (
@@ -66,7 +66,7 @@ function TimeBar({ game }: { game: HandGame }) {
   );
 }
 
-function Desk({ game }: { game: HandGame }) {
+function Desk({ game }: { game: ManualGame }) {
   const version = useSyncExternalStore(game.subscribe, game.readVersion, game.readVersion);
   const [kind, setKind] = useState<"market" | "limit">("market");
   const [limitPrice, setLimitPrice] = useState("");
@@ -233,7 +233,7 @@ function Desk({ game }: { game: HandGame }) {
   );
 }
 
-function RunningGame({ game, onRetry }: { game: HandGame; onRetry: () => void }) {
+function RunningGame({ game, onRetry }: { game: ManualGame; onRetry: () => void }) {
   const result = useSyncExternalStore(
     game.subscribe,
     () => game.result,
@@ -262,8 +262,8 @@ function RunningGame({ game, onRetry }: { game: HandGame; onRetry: () => void })
 
 /** A level that is traded through manual trading, from the briefing to the debrief. */
 export function ManualLevel({ level }: { level: Level }) {
-  const [game, setGame] = useState<HandGame | null>(null);
-  const open = () => setGame(new HandGame(level, crypto.randomUUID()));
+  const [game, setGame] = useState<ManualGame | null>(null);
+  const open = () => setGame(new ManualGame(level, crypto.randomUUID()));
   if (game) return <RunningGame key={game.session.seed} game={game} onRetry={open} />;
   return (
     <div className="mx-auto w-full max-w-2xl px-6 py-14">

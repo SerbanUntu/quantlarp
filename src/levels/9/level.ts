@@ -194,8 +194,9 @@ export const level9: Level = {
   hints: [
     "Options with low strikes always have a higher volatility here, and all volatilities rise and fall a little together. Neither of the two is an opportunity.",
     "Once in a while, a large investor buys or sells a lot of one single option. Compare the volatility of the call and the put with the same strike.",
-    "When one volatility moves 5 points or more away from the other option with the same strike, it comes back within a day. Buy the option if it became cheap, or sell it if it became expensive, and bring your exposure back to zero with the stock or with the other option.",
   ],
+  solution:
+    "When one volatility moves 5 points or more away from the other option with the same strike, it comes back within a day. Buy the option if it became cheap, or sell it if it became expensive, and bring your exposure back to zero with the stock or with the other option.",
   panels: ["chart", "options", "book", "trades"],
   ticks: TICKS,
   tickMillis: 500,

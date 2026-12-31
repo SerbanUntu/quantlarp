@@ -2,7 +2,7 @@ import { z } from "zod";
 import { BestStars } from "@/progress/best-stars";
 import type { Stars } from "@/scoring/session";
 
-const KEY = "quant-game/progress/1";
+const KEY = "quantlarp-progress";
 
 const starsSchema = z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]);
 

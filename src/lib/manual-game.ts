@@ -8,7 +8,7 @@ export const SPEEDS = [1, 2, 4] as const;
 export type Speed = (typeof SPEEDS)[number];
 
 /** Runs a level in real time for a player who trades through manual trading. */
-export class HandGame {
+export class ManualGame {
   readonly session: Session;
   result: SessionResult | null = null;
   isPaused = false;

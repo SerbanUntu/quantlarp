@@ -211,8 +211,9 @@ export const level12: Level = {
   hints: [
     "Add up the traded quantity of all four markets for every tick. It is not the same all the time. When does it rise, and how long does it stay high?",
     "During those stretches, some prices rise and others fall. Compare this with what each of the four did since the previous stretch, and not only on its own but compared with the other three.",
-    "A large investor wants to keep an equal share in all four. At regular times, which you can work out after seeing two of them, it sells what has risen more than the average since last time and buys what has risen less. Take the same positions shortly before it starts, and close them when it is done after 30 ticks.",
   ],
+  solution:
+    "A large investor wants to keep an equal share in all four. At regular times, which you can work out after seeing two of them, it sells what has risen more than the average since last time and buys what has risen less. Take the same positions shortly before it starts, and close them when it is done after 30 ticks.",
   panels: ["chart"],
   ticks: TICKS,
   tickMillis: 0,

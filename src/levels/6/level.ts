@@ -112,8 +112,9 @@ export const level6: Level = {
   hints: [
     "Print the price of the basket minus the price of its parts on a few practise markets. Around which value does it move?",
     "The basket normally costs a fixed amount more than its parts. It drifts away from that amount without any pull, until something brings it back. How far does it usually get? And what else changes the profit of your bot while you wait?",
-    "The basket normally costs 1.40 more than its parts. When it is about 0.90 away from that, a professional trader brings it back within a minute. Trade only when it is close to that point, and take the opposite position in the parts, so that you do not care where the whole market goes.",
   ],
+  solution:
+    "The basket normally costs 1.40 more than its parts. When it is about 0.90 away from that, a professional trader brings it back within a minute. Trade only when it is close to that point, and take the opposite position in the parts, so that you do not care where the whole market goes.",
   panels: ["chart"],
   ticks: TICKS,
   tickMillis: 0,

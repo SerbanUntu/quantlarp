@@ -114,8 +114,9 @@ export const level7: Level = {
   hints: [
     "The price of grain itself goes up and down without a pattern. Look at the futures table instead, at how far each future is above or below grain and at how that changes.",
     "Watch the two futures that expire first during the 10 days before the first one expires. Their distance does something it does not do at other times, and then undoes it.",
-    "A large fund never wants to receive grain, so about 9 days before a future expires it starts selling it and buying the one after it. This takes 4 days. In the last 4 days, the distance returns to normal. Buying one future and selling the other at the same time removes the risk of the grain price.",
   ],
+  solution:
+    "A large fund never wants to receive grain, so about 9 days before a future expires it starts selling it and buying the one after it. This takes 4 days. In the last 4 days, the distance returns to normal. Buying one future and selling the other at the same time removes the risk of the grain price.",
   panels: ["chart", "futures", "book", "trades"],
   ticks: TICKS,
   tickMillis: 500,

@@ -201,8 +201,9 @@ export const level1: Level = {
   hints: [
     "Not every headline means what it says. Let the first few pass, and watch the price for an hour after each one.",
     "What a headline says tells you where the price goes first. Who published it tells you what happens after that.",
-    "After good or bad news from Continental Wire, the price keeps moving for about 25 minutes and then stays there. After Market Chatter, it jumps for about 4 minutes and then slides back to where it was.",
   ],
+  solution:
+    "After good or bad news from Continental Wire, the price keeps moving for about 25 minutes and then stays there. After Market Chatter, it jumps for about 4 minutes and then slides back to where it was.",
   panels: ["chart", "news"],
   ticks: TICKS,
   tickMillis: 500,

@@ -115,8 +115,9 @@ export const level2: Level = {
   hints: [
     "Compare your position with the price over time. When does the starting bot hold the most shares, and is that a good moment to hold them?",
     "Look at the price over the whole session, on a few different markets. It wanders off, but it keeps coming back to the same level. That level is different on every market.",
-    "The average of all prices so far is a good estimate of that level. Moving both of your prices up makes you buy more and sell less, and moving both down does the opposite.",
   ],
+  solution:
+    "The average of all prices so far is a good estimate of that level. Moving both of your prices up makes you buy more and sell less, and moving both down does the opposite.",
   panels: ["chart"],
   ticks: TICKS,
   tickMillis: 0,

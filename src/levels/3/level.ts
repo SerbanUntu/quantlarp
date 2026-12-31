@@ -219,8 +219,9 @@ export const level3: Level = {
   hints: [
     "An order in the book is only a promise, and it can be withdrawn. A trade is a fact.",
     "An investor can show a small part of an order and hide the rest. When many trades hit the best price, compare how much was on offer there with how much actually traded.",
-    "When far more trades at one price than was ever shown there, a large investor is refilling a hidden order. It holds the price in place, and once it is filled, the price moves in the direction that investor was trading. A huge order that keeps its distance and never trades tells you nothing.",
   ],
+  solution:
+    "When far more trades at one price than was ever shown there, a large investor is refilling a hidden order. It holds the price in place, and once it is filled, the price moves in the direction that investor was trading. A huge order that keeps its distance and never trades tells you nothing.",
   panels: ["chart", "book", "trades"],
   ticks: TICKS,
   tickMillis: 500,

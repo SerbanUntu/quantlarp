@@ -156,8 +156,9 @@ export const level8: Level = {
   hints: [
     "For each trade, print what the price does in the next 10 or 20 ticks. Do this separately for buying and selling, and for each broker.",
     "Five of the brokers know no more than you do. After the trades of one of them, the price tends to keep moving in the same direction. It is a different broker on every market, so your bot has to find out by itself.",
-    "Keep a score for each broker: the average change of the price in the 12 ticks after its trades, counted as positive when it goes the way the broker traded. After a few trades, one score stands out. When that broker trades, move both of your prices by its score.",
   ],
+  solution:
+    "Keep a score for each broker: the average change of the price in the 12 ticks after its trades, counted as positive when it goes the way the broker traded. After a few trades, one score stands out. When that broker trades, move both of your prices by its score.",
   panels: ["chart"],
   ticks: TICKS,
   tickMillis: 0,

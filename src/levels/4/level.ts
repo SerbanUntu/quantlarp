@@ -142,8 +142,9 @@ export const level4: Level = {
   hints: [
     "Draw or print both prices over a stretch of 50 ticks instead of the whole session. Do they turn at the same moment?",
     "One of the two is watched by everybody. The traders in the other one need some time to look at it and change their prices.",
-    "HRBR moves first and TUGW follows a fixed number of ticks later. The number differs between markets, from 5 to 11. Compare the changes of TUGW with older changes of HRBR to find it, and to see how strongly TUGW reacts.",
   ],
+  solution:
+    "HRBR moves first and TUGW follows a fixed number of ticks later. The number differs between markets, from 5 to 11. Compare the changes of TUGW with older changes of HRBR to find it, and to see how strongly TUGW reacts.",
   panels: ["chart"],
   ticks: TICKS,
   tickMillis: 0,

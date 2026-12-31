@@ -36,6 +36,11 @@ next-env.d.ts
 # claude code
 .claude/settings.local.json
 
+# impeccable
+/.impeccable/
+/.claude/skills/impeccable/
+/.claude/agents/impeccable-*
+
 # playwright
 /test-results/
 /playwright-report/

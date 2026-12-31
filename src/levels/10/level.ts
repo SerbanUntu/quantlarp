@@ -136,8 +136,9 @@ export const level10: Level = {
   hints: [
     "Buy everything at once, then buy nothing at all, and compare the charts of the same practise market. How much of the rise did you cause yourself?",
     "The market is not equally busy all the time. Add up the quantities in state.trades and look at when they are large. Then compare what 100 shares cost you in a quiet and in a busy stretch.",
-    "Dealers raise their prices when one buyer makes up a large part of the trading. Up to about 15% of the recent volume of the others, they do not mind. Follow the volume of the last 25 to 40 ticks, buy that share of it, and rest while the market is quiet.",
   ],
+  solution:
+    "Dealers raise their prices when one buyer makes up a large part of the trading. Up to about 15% of the recent volume of the others, they do not mind. Follow the volume of the last 25 to 40 ticks, buy that share of it, and rest while the market is quiet.",
   panels: ["chart"],
   ticks: TICKS,
   tickMillis: 0,
