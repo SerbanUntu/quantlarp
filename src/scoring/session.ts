@@ -22,7 +22,7 @@ export interface SessionResult {
 /** One attempt at a level, on the market made from one seed. */
 export class Session {
   readonly market: Market;
-  readonly profits: number[] = [0];
+  readonly profits: number[];
   private broken = false;
 
   constructor(
@@ -30,6 +30,7 @@ export class Session {
     readonly seed: string,
   ) {
     this.market = new Market(level.createMarket(new SeededRandom(seed)), level.ticks);
+    this.profits = [this.market.profit()];
   }
 
   get isOver(): boolean {
@@ -78,7 +79,7 @@ export const PRACTISE_MARKETS = 10;
 export const SUBMIT_MARKETS = 5;
 
 /**
- * Scores a bot by its median result over several markets.
+ * Scores a bot by its median result over multiple markets.
  *
  * @param level the level that was played
  * @param results one result for each market

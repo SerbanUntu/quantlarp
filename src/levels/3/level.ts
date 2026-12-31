@@ -1,6 +1,7 @@
 import type { Venue } from "@/domain/instrument";
 import { opposite, type Side, signOf } from "@/domain/order";
 import type { Level } from "@/levels/level";
+import { moveTo } from "@/levels/orders";
 import type { Desk, SimulatedTrader } from "@/market/market";
 import type { BookView, MarketView, PlayerAction, Strategy } from "@/market/market-view";
 import type { SeededRandom } from "@/market/random";
@@ -141,13 +142,6 @@ function planVisits(random: SeededRandom): Visit[] {
   });
 }
 
-function goTo(view: MarketView, target: number): PlayerAction[] {
-  const change = target - (view.positions[SYMBOL] ?? 0);
-  if (change === 0) return [];
-  const side = change > 0 ? "buy" : "sell";
-  return [{ kind: "place", venue: VENUE, side, limit: null, quantity: Math.abs(change) }];
-}
-
 const WINDOW = 24;
 
 class Reference implements Strategy {
@@ -160,13 +154,13 @@ class Reference implements Strategy {
     }
     if (view.tick >= this.closeAt) {
       this.closeAt = Number.POSITIVE_INFINITY;
-      return goTo(view, 0);
+      return moveTo(view, VENUE, 0);
     }
     if (Number.isFinite(this.closeAt)) return [];
     const side = this.findAbsorber(view);
     if (side === null) return [];
     this.closeAt = view.tick + WORK_TICKS + 20;
-    return goTo(view, signOf(side) * LIMIT);
+    return moveTo(view, VENUE, signOf(side) * LIMIT);
   }
 
   private findAbsorber(view: MarketView): Side | null {
@@ -199,7 +193,7 @@ class FollowTheBiggest implements Strategy {
     if (!book) return [];
     if (view.tick >= this.closeAt) {
       this.closeAt = Number.POSITIVE_INFINITY;
-      return goTo(view, 0);
+      return moveTo(view, VENUE, 0);
     }
     if (Number.isFinite(this.closeAt)) return [];
     const total = (levels: BookView["bids"]) =>
@@ -208,7 +202,7 @@ class FollowTheBiggest implements Strategy {
     const asks = total(book.asks);
     if (Math.max(bids, asks) < 2 * Math.min(bids, asks)) return [];
     this.closeAt = view.tick + 90;
-    return goTo(view, (bids > asks ? 1 : -1) * LIMIT);
+    return moveTo(view, VENUE, (bids > asks ? 1 : -1) * LIMIT);
   }
 }
 

@@ -1,13 +1,16 @@
+const BROKER_ROW = ["trade.broker", "Which broker sent the order behind a trade, or You"] as const;
+
 const PARTS: readonly { title: string; rows: readonly (readonly [string, string])[] }[] = [
   {
     title: "What your bot receives",
     rows: [
       ["state.tick", "The current tick, from 0 up to state.ticks"],
       ["state.ticks", "How many ticks the session lasts"],
-      ["state.position[symbol]", "Shares you hold, negative when you are short"],
+      ["state.position[symbol]", "Units you hold, negative when you are short"],
       ["state.cash", "Your cash in euros, which starts at 0"],
       ["state.books[symbol]", "The order book, with bids and asks"],
       ["state.trades", "Trades of everybody since the last tick"],
+      ["trade.symbol, trade.price, trade.quantity", "What was traded, for each trade in a list"],
       ["state.my_trades", "Your own trades since the last tick"],
       ["state.news", "New headlines, each with headline and source"],
     ],
@@ -32,7 +35,7 @@ const PARTS: readonly { title: string; rows: readonly (readonly [string, string]
 ];
 
 /** Lists everything a bot can read and return. */
-export function BotGuide() {
+export function BotGuide({ showsBrokers }: { showsBrokers: boolean }) {
   return (
     <div className="flex flex-col gap-6 text-sm">
       <p>
@@ -40,11 +43,11 @@ export function BotGuide() {
         orders. They replace the orders from the tick before. Anything you store on self is kept
         until the session ends.
       </p>
-      {PARTS.map(({ title, rows }) => (
+      {PARTS.map(({ title, rows }, index) => (
         <section key={title}>
           <h3 className="mb-1 font-semibold">{title}</h3>
           <dl>
-            {rows.map(([code, meaning]) => (
+            {(showsBrokers && index === 0 ? [...rows, BROKER_ROW] : rows).map(([code, meaning]) => (
               <div key={code} className="grid grid-cols-[13rem_1fr] gap-3 border-t py-1.5">
                 <dt className="font-mono text-xs leading-5">{code}</dt>
                 <dd>{meaning}</dd>

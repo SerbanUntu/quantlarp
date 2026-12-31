@@ -49,13 +49,16 @@ function playMarket(
   onProgress: (part: number) => void,
 ): BotRun {
   output.length = 0;
-  const bot = new PythonBot(python, code);
+  const bot = new PythonBot(python, code, level.showsBrokers ?? false);
   const session = new Session(level, seed);
   const { market } = session;
-  const candles = new CandleBuilder(level.candleTicks, market.tape[0]?.price ?? 1);
-  candles.extend(market.tape, 0, 0);
+  const candles = market.venues.map(
+    (venue) => [venue.symbol, new CandleBuilder(market, venue, level.candleTicks, 0)] as const,
+  );
   const positions = Object.fromEntries(
-    market.instruments.map(({ symbol }) => [symbol, [0] as number[]] as const),
+    market.instruments.map(
+      ({ symbol }) => [symbol, [market.account.positionIn(symbol)] as number[]] as const,
+    ),
   );
   let seenTrades = 0;
   let lastReport = Date.now();
@@ -64,7 +67,6 @@ function playMarket(
     seenTrades = market.account.trades.length;
     for (const action of bot.decide(market.view(), own)) market.send(action);
     session.step();
-    candles.extend(market.tape, market.tick, market.tick);
     for (const [symbol, values] of Object.entries(positions)) {
       values.push(market.account.positionIn(symbol));
     }
@@ -73,9 +75,12 @@ function playMarket(
       onProgress(market.tick / market.ticks);
     }
   }
+  for (const [, builder] of candles) builder.extend();
   return {
     result: session.result(),
-    candles: candles.candles,
+    candles: Object.fromEntries(
+      candles.map(([symbol, builder]) => [symbol, builder.candles] as const),
+    ),
     positions,
     output: [...output],
     rejected: market.rejections.length,

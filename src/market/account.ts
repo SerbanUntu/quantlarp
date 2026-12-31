@@ -61,6 +61,32 @@ export class Account {
   }
 
   /**
+   * Starts the account with a position that was agreed before the session.
+   *
+   * @param symbol the instrument
+   * @param quantity the number of units, negative for units that are owed
+   * @param price the agreed price in cents
+   * @param middle the middle price at the start of the session
+   */
+  open(symbol: string, quantity: number, price: number, middle: number): void {
+    this.held.set(symbol, this.positionIn(symbol) + quantity);
+    this.money -= quantity * price;
+    this.spreadEarned += quantity * (middle - price);
+  }
+
+  /** Swaps a whole position for cash, at a price in cents for each unit. */
+  settle(symbol: string, price: number): void {
+    this.money += this.positionIn(symbol) * price;
+    this.held.delete(symbol);
+  }
+
+  /** Takes an amount in cents off the account as a fee. */
+  charge(cents: number): void {
+    this.money -= cents;
+    this.feesPaid += cents;
+  }
+
+  /**
    * Values the account.
    *
    * @param priceOf gives the current price of an instrument in cents

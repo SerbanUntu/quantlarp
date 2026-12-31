@@ -3,7 +3,7 @@ import type { SessionResult } from "@/scoring/session";
 
 export interface BotRun {
   readonly result: SessionResult;
-  readonly candles: readonly Candle[];
+  readonly candles: Readonly<Record<string, readonly Candle[]>>;
   readonly positions: Readonly<Record<string, readonly number[]>>;
   readonly output: readonly string[];
   readonly rejected: number;

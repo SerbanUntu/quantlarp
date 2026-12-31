@@ -35,7 +35,13 @@ function readPractice(outcome: BotOutcome, place: number): Practice {
 
 function PracticeResult({ level, run, place }: { level: Level; run: BotRun; place: number }) {
   const { result, candles, positions } = run;
-  const symbol = Object.keys(positions)[0] ?? "";
+  const symbols = Object.keys(positions);
+  const [chosen, setChosen] = useState(symbols[0]);
+  const symbol = symbols.find((candidate) => candidate === chosen) ?? symbols[0] ?? "";
+  const trades = useMemo(
+    () => result.trades.filter((trade) => trade.symbol === symbol),
+    [result, symbol],
+  );
   const profitLines = useMemo(
     () => [
       { name: "Your bot", colour: "line" as const, values: result.profits },
@@ -53,16 +59,33 @@ function PracticeResult({ level, run, place }: { level: Level; run: BotRun; plac
         title={`${symbol} on practise market ${place}`}
         className="flex-[5]"
         aside={
-          <span className="text-xs text-muted-foreground">Arrows show what your bot traded</span>
+          symbols.length > 1 ? (
+            <ToggleGroup
+              type="single"
+              size="sm"
+              spacing={1}
+              aria-label="Instrument"
+              value={symbol}
+              onValueChange={(next) => next && setChosen(next)}
+            >
+              {symbols.map((option) => (
+                <ToggleGroupItem key={option} value={option} className="h-6 text-xs">
+                  {option}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          ) : (
+            <span className="text-xs text-muted-foreground">Arrows show what your bot traded</span>
+          )
         }
       >
         <PriceChart
           level={level}
-          candles={candles}
-          trades={result.trades}
+          candles={candles[symbol] ?? []}
+          trades={trades}
           version={place}
           showAll
-          key={result.seed + result.profit}
+          key={`${symbol} ${result.seed} ${result.profit}`}
         />
       </Panel>
       <Panel title="Position" className="flex-[2]">
@@ -275,7 +298,7 @@ export function BotLevel({ level }: { level: Level }) {
           )}
           {tab === "guide" && (
             <div className="min-h-0 flex-1 overflow-y-auto p-6">
-              <BotGuide />
+              <BotGuide showsBrokers={level.showsBrokers ?? false} />
             </div>
           )}
           {tab === "code" && isMounted && (

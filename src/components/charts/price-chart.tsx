@@ -88,7 +88,7 @@ export function PriceChart(props: Props) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: the theme decides the colours
   useEffect(() => {
     if (!box.current) return;
-    const chart = createChart(box.current, chartOptions());
+    const chart = createChart(box.current, chartOptions(level));
     const colours = { up: themeColour("rise"), down: themeColour("fall") };
     const prices = chart.addSeries(CandlestickSeries, {
       upColor: colours.up,

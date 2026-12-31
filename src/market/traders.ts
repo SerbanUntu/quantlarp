@@ -27,6 +27,7 @@ export class MarketMaker implements SimulatedTrader {
   act(desk: Desk): void {
     const { venue, random, value, halfSpread, levels, step, size, skewPerUnit, renewChance } =
       this.options;
+    if (!desk.isOpen(venue)) return;
     const centre = value() - desk.position(venue.symbol) * skewPerUnit;
     const moved = !(Math.abs(centre - this.lastCentre) < 1);
     if (!moved && !random.chance(renewChance)) return;
@@ -34,9 +35,10 @@ export class MarketMaker implements SimulatedTrader {
     desk.cancelAll(venue);
     for (let level = 0; level < levels; level++) {
       const distance = halfSpread + level * step;
-      const bid = Math.max(1, Math.floor(centre - distance));
-      const ask = Math.max(bid + 1, Math.ceil(centre + distance));
-      desk.place(venue, "buy", bid, random.integer(...size) * (level + 1));
+      const bid = Math.floor(centre - distance);
+      const ask = Math.max(1, bid + 1, Math.ceil(centre + distance));
+      const bidSize = random.integer(...size) * (level + 1);
+      if (bid > 0) desk.place(venue, "buy", bid, bidSize);
       desk.place(venue, "sell", ask, random.integer(...size) * (level + 1));
     }
   }
@@ -60,7 +62,22 @@ export class NoiseTrader implements SimulatedTrader {
 
   act(desk: Desk): void {
     const { venue, random, chance, size } = this.options;
-    if (!random.chance(chance)) return;
+    if (!desk.isOpen(venue) || !random.chance(chance)) return;
     desk.place(venue, random.chance(0.5) ? "buy" : "sell", null, random.integer(...size));
+  }
+}
+
+/** Moves its value a little up or down on every tick. */
+export class RandomWalk implements SimulatedTrader {
+  readonly name = "walk";
+
+  constructor(
+    private readonly random: SeededRandom,
+    private readonly centsPerTick: number,
+    public value: number,
+  ) {}
+
+  act(): void {
+    this.value += this.random.normal() * this.centsPerTick;
   }
 }

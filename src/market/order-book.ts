@@ -55,6 +55,11 @@ export class OrderBook {
     }
   }
 
+  clear(): void {
+    this.waiting.buy = [];
+    this.waiting.sell = [];
+  }
+
   ordersOf(owner: string): Order[] {
     return [...this.waiting.buy, ...this.waiting.sell].filter((order) => order.owner === owner);
   }

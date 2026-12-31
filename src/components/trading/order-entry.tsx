@@ -5,14 +5,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import type { Instrument, Venue } from "@/domain/instrument";
 import type { Side } from "@/domain/order";
 import type { PlayerAction } from "@/market/market-view";
 
 const PRESETS = [10, 25, 50, 100] as const;
 
 interface Props {
-  exchange: string;
-  symbol: string;
+  venue: Venue;
+  instrument: Instrument;
+  exchangeName: string | null;
   position: number;
   limitPrice: string;
   onLimitPriceChange: (price: string) => void;
@@ -29,13 +31,12 @@ function readCents(text: string): number | null {
 
 /** The form for buying and selling through manual trading, with keyboard shortcuts. */
 export function OrderEntry(props: Props) {
-  const { exchange, symbol, position, limitPrice, kind, isDisabled, onSend } = props;
+  const { venue, instrument, exchangeName, position, limitPrice, kind, isDisabled, onSend } = props;
   const [size, setSize] = useState("25");
   const quantity = Number(size);
   const isSizeValid = Number.isInteger(quantity) && quantity > 0;
   const limit = kind === "limit" ? readCents(limitPrice) : null;
   const isReady = !isDisabled && isSizeValid && (kind === "market" || limit !== null);
-  const venue = { exchange, symbol };
 
   const place = (side: Side) => {
     if (isReady) onSend({ kind: "place", venue, side, limit, quantity });
@@ -62,6 +63,10 @@ export function OrderEntry(props: Props) {
 
   return (
     <div className="flex shrink-0 flex-col gap-3 p-3">
+      <p className="text-sm">
+        <span className="block font-semibold">{instrument.name}</span>
+        {exchangeName && <span className="text-muted-foreground">on {exchangeName}</span>}
+      </p>
       <ToggleGroup
         type="single"
         variant="outline"
@@ -80,7 +85,7 @@ export function OrderEntry(props: Props) {
       </ToggleGroup>
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="size">Shares</Label>
+          <Label htmlFor="size">{instrument.kind === "stock" ? "Shares" : "Quantity"}</Label>
           <Input
             id="size"
             className="figures"

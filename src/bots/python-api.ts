@@ -22,6 +22,7 @@ class Trade:
     symbol: str
     price: float
     quantity: int
+    broker: str | None = None
 
 
 @dataclass(frozen=True)
@@ -61,7 +62,9 @@ def _levels(raw):
 
 
 def _trades(raw):
-    return [Trade(symbol, price / 100, quantity) for symbol, price, quantity in raw]
+    return [
+        Trade(symbol, price / 100, quantity, broker) for symbol, price, quantity, broker in raw
+    ]
 
 
 def _read_state(text):

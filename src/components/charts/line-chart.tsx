@@ -27,7 +27,7 @@ export function LineChart({ level, lines, format }: Props) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: the theme decides the colours
   useEffect(() => {
     if (!box.current) return;
-    const chart = createChart(box.current, chartOptions());
+    const chart = createChart(box.current, chartOptions(level));
     chart.applyOptions({
       layout: { attributionLogo: false },
       handleScroll: false,

@@ -3,12 +3,13 @@ import { cn } from "@/lib/utils";
 import type { OpenOrder } from "@/market/market-view";
 import type { BookLevel } from "@/market/order-book";
 
-const DEPTH = 10;
+const ROW_HEIGHT = 22;
 
 interface Props {
   bids: readonly BookLevel[];
   asks: readonly BookLevel[];
   own: readonly OpenOrder[];
+  depth: number;
   onPick: (price: number) => void;
 }
 
@@ -44,16 +45,17 @@ function Row({ level: { price, quantity }, side, largest, isOwn, onPick }: RowPr
 }
 
 /** Shows the waiting orders on both sides, with the best prices in the middle. */
-export function OrderBookTable({ bids, asks, own, onPick }: Props) {
-  const shownAsks = asks.slice(0, DEPTH);
-  const shownBids = bids.slice(0, DEPTH);
+export function OrderBookTable({ bids, asks, own, depth, onPick }: Props) {
+  const shownAsks = asks.slice(0, depth);
+  const shownBids = bids.slice(0, depth);
+  const height = depth * ROW_HEIGHT;
   const largest = Math.max(1, ...[...shownAsks, ...shownBids].map(({ quantity }) => quantity));
   const isOwn = (price: number) => own.some((order) => order.price === price);
   const bestBid = bids[0]?.price;
   const bestAsk = asks[0]?.price;
   return (
     <div className="flex shrink-0 flex-col py-1">
-      <div className="flex h-[220px] flex-col justify-end">
+      <div className="flex flex-col justify-end" style={{ height }}>
         {[...shownAsks].reverse().map((level) => (
           <Row
             key={level.price}
@@ -68,7 +70,7 @@ export function OrderBookTable({ bids, asks, own, onPick }: Props) {
       <p className="figures my-1 border-y px-3 py-1 text-xs text-muted-foreground">
         {bestBid && bestAsk ? `Gap ${formatPrice(bestAsk - bestBid)}` : "One side is empty"}
       </p>
-      <div className="h-[220px]">
+      <div style={{ height }}>
         {shownBids.map((level) => (
           <Row
             key={level.price}

@@ -41,14 +41,14 @@ A level is an object with a title, a briefing, hints, instruments, exchanges, po
 | 2 | Bot | Market making on one stock |
 | 3 | Manual trading | Reading an order book |
 | 4 | Bot | Two related stocks |
-| 5 | Manual trading | One stock on several exchanges |
+| 5 | Manual trading | One stock on multiple exchanges |
 | 6 | Bot | Baskets and their parts |
 | 7 | Manual trading | Commodity futures |
 | 8 | Bot | Trading against better informed traders |
 | 9 | Manual trading | Options |
 | 10 | Bot | Filling a large customer order |
 | 11 | Manual trading | Options and their underlying stock around events |
-| 12 | Bot | Several markets at once |
+| 12 | Bot | Multiple markets at once |
 
 # Playing Manual trading
 
@@ -59,7 +59,7 @@ The player has a few minutes of market time. The game can be paused, which hides
 The player writes a Python class `Trader` with a method `run(state)` that receives the market view and returns orders, similar to IMC Prosperity.
 
 - "Practice" runs the bot on a visible market and shows charts, trades, printed output and errors. It can be used any number of times.
-- "Submit" runs the bot on several unseen markets. The median result gives the stars.
+- "Submit" runs the bot on multiple unseen markets. The median result gives the stars.
 - Python is downloaded when a bot level is opened. A bot that takes too long is stopped by ending its worker.
 
 # Scoring

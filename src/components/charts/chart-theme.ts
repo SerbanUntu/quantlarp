@@ -19,12 +19,10 @@ export function themeColour(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim();
 }
 
-function clockOf(time: unknown): string {
-  return typeof time === "number" ? formatSeconds(time - DAY) : "";
-}
-
-/** Gives the chart options that follow the current theme. */
-export function chartOptions(): DeepPartial<TimeChartOptions> {
+/** Gives the chart options that follow the current theme and the clock of a level. */
+export function chartOptions(level: Level): DeepPartial<TimeChartOptions> {
+  const clockOf = (time: unknown) =>
+    typeof time === "number" ? formatSeconds(level, time - DAY) : "";
   const border = themeColour("border");
   return {
     autoSize: true,

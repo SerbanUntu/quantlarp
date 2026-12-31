@@ -1,4 +1,10 @@
-import { type Exchange, type Instrument, type Venue, venueKey } from "@/domain/instrument";
+import {
+  type Exchange,
+  type Instrument,
+  payoffOf,
+  type Venue,
+  venueKey,
+} from "@/domain/instrument";
 import { type NewsItem, Order, type Side, signOf, type Trade } from "@/domain/order";
 import { Account } from "@/market/account";
 import type { MarketView, OpenOrder, PlayerAction } from "@/market/market-view";
@@ -10,6 +16,7 @@ export interface Desk {
   readonly tick: number;
   book(venue: Venue): OrderBook;
   middle(venue: Venue): number;
+  isOpen(venue: Venue): boolean;
   position(symbol: string): number;
   tradesLastTick(): readonly Trade[];
   place(venue: Venue, side: Side, limit: number | null, quantity: number): void;
@@ -22,6 +29,18 @@ export interface SimulatedTrader {
   act(desk: Desk): void;
 }
 
+export interface AgreedPosition {
+  readonly symbol: string;
+  readonly quantity: number;
+  readonly price: number;
+}
+
+/** What each unit still held or owed at the end of the session costs, in cents. */
+export interface ClosingPenalty {
+  readonly symbol: string;
+  readonly perUnit: number;
+}
+
 export interface MarketSetup {
   readonly instruments: readonly Instrument[];
   readonly exchanges: readonly Exchange[];
@@ -29,6 +48,8 @@ export interface MarketSetup {
   readonly startPrices: Readonly<Record<string, number>>;
   readonly traders: readonly SimulatedTrader[];
   readonly warmupTicks: number;
+  readonly agreed?: AgreedPosition;
+  readonly closingPenalty?: ClosingPenalty;
 }
 
 interface PendingAction {
@@ -45,7 +66,10 @@ export class Market {
 
   private readonly books = new Map<string, OrderBook>();
   private readonly middles = new Map<string, number>();
+  private readonly pastMiddles = new Map<string, number[]>();
   private readonly positions = new Map<string, number>();
+  private readonly instrumentsBySymbol: ReadonlyMap<string, Instrument>;
+  private readonly desks: readonly { readonly trader: SimulatedTrader; readonly desk: Desk }[];
   private pending: PendingAction[] = [];
   private nextId = 1;
   private now: number;
@@ -57,14 +81,27 @@ export class Market {
     private readonly setup: MarketSetup,
     readonly ticks: number,
   ) {
+    this.instrumentsBySymbol = new Map(
+      setup.instruments.map((instrument) => [instrument.symbol, instrument] as const),
+    );
     for (const venue of setup.venues) {
       const start = setup.startPrices[venue.symbol];
       if (start === undefined) throw new Error(`No start price for ${venue.symbol}`);
       this.books.set(venueKey(venue), new OrderBook());
       this.middles.set(venueKey(venue), start);
+      this.pastMiddles.set(venueKey(venue), []);
     }
-    this.now = -setup.warmupTicks - 1;
+    this.desks = setup.traders.map((trader) => ({ trader, desk: this.deskFor(trader.name) }));
+    this.now = this.firstTick - 1;
     while (this.now < 0) this.step();
+    if (setup.agreed) {
+      const { symbol, quantity, price } = setup.agreed;
+      this.account.open(symbol, quantity, price, this.priceOf(symbol));
+    }
+  }
+
+  get firstTick(): number {
+    return -this.setup.warmupTicks;
   }
 
   get tick(): number {
@@ -75,16 +112,18 @@ export class Market {
     return this.now >= this.ticks;
   }
 
+  /** The instruments that trade at this moment. */
   get instruments(): readonly Instrument[] {
-    return this.setup.instruments;
+    return this.setup.instruments.filter((instrument) => this.isListed(instrument));
   }
 
   get exchanges(): readonly Exchange[] {
     return this.setup.exchanges;
   }
 
+  /** The markets that are open at this moment. */
   get venues(): readonly Venue[] {
-    return this.setup.venues;
+    return this.setup.venues.filter((venue) => this.isOpen(venue));
   }
 
   /** Sends an action of the player, which arrives after the delay of the exchange. */
@@ -101,9 +140,11 @@ export class Market {
     this.previousTradesStart = this.tickTradesStart;
     this.tickTradesStart = this.tape.length;
     this.tickNewsStart = this.news.length;
+    this.settleExpired();
     this.handlePlayer();
-    for (const trader of this.setup.traders) trader.act(this.deskFor(trader.name));
+    for (const { trader, desk } of this.desks) trader.act(desk);
     for (const venue of this.setup.venues) this.updateMiddle(venue);
+    if (this.now === this.ticks) this.chargePenalty();
   }
 
   book(venue: Venue): OrderBook {
@@ -114,6 +155,11 @@ export class Market {
 
   middle(venue: Venue): number {
     return this.middles.get(venueKey(venue)) ?? 0;
+  }
+
+  /** Gives the middle price at an earlier tick. */
+  middleAt(venue: Venue, tick: number): number {
+    return this.pastMiddles.get(venueKey(venue))?.[tick - this.firstTick] ?? this.middle(venue);
   }
 
   /** Gives the average middle price of an instrument over its exchanges. */
@@ -127,7 +173,7 @@ export class Market {
   }
 
   openOrders(): OpenOrder[] {
-    return this.setup.venues.flatMap((venue) =>
+    return this.venues.flatMap((venue) =>
       this.book(venue)
         .ordersOf(PLAYER)
         .map(({ id, side, limit, remaining }) => ({
@@ -141,15 +187,16 @@ export class Market {
   }
 
   view(): MarketView {
-    const positions = this.setup.instruments.map(
+    const { instruments } = this;
+    const positions = instruments.map(
       ({ symbol }) => [symbol, this.account.positionIn(symbol)] as const,
     );
     return {
       tick: this.now,
       ticks: this.ticks,
-      instruments: this.setup.instruments,
+      instruments,
       exchanges: this.setup.exchanges,
-      books: this.setup.venues.map((venue) => ({
+      books: this.venues.map((venue) => ({
         venue,
         bids: this.book(venue).levels("buy"),
         asks: this.book(venue).levels("sell"),
@@ -184,8 +231,15 @@ export class Market {
 
   private placeForPlayer(action: Extract<PlayerAction, { kind: "place" }>): void {
     const { venue, side, limit, quantity } = action;
-    const instrument = this.setup.instruments.find(({ symbol }) => symbol === venue.symbol);
+    const instrument = this.instrumentsBySymbol.get(venue.symbol);
     if (!instrument) throw new Error(`Unknown instrument ${venue.symbol}`);
+    if (!this.isListed(instrument)) {
+      this.rejections.push({
+        tick: this.now,
+        reason: `Order rejected: ${instrument.name} expired`,
+      });
+      return;
+    }
     const waiting = this.openOrders()
       .filter((order) => order.venue.symbol === venue.symbol && order.side === side)
       .reduce((sum, order) => sum + order.quantity, 0);
@@ -232,18 +286,53 @@ export class Market {
     this.positions.set(key, (this.positions.get(key) ?? 0) + change);
   }
 
+  private isListed({ listing }: Instrument): boolean {
+    return !listing || (this.now >= listing.from && this.now < listing.until);
+  }
+
+  private isOpen({ symbol }: Venue): boolean {
+    const instrument = this.instrumentsBySymbol.get(symbol);
+    return instrument !== undefined && this.isListed(instrument);
+  }
+
+  private settleExpired(): void {
+    for (const { symbol, contract, listing } of this.setup.instruments) {
+      if (!contract || listing?.until !== this.now) continue;
+      this.account.settle(symbol, payoffOf(contract, this.priceOf(contract.underlying)));
+      for (const venue of this.setup.venues) {
+        if (venue.symbol === symbol) this.book(venue).clear();
+      }
+    }
+  }
+
+  private chargePenalty(): void {
+    const { closingPenalty } = this.setup;
+    if (!closingPenalty) return;
+    const left = Math.abs(this.account.positionIn(closingPenalty.symbol));
+    this.account.charge(left * closingPenalty.perUnit);
+  }
+
   private updateMiddle(venue: Venue): void {
-    const book = this.book(venue);
-    const bid = book.best("buy", PLAYER);
-    const ask = book.best("sell", PLAYER);
-    if (bid !== null && ask !== null) this.middles.set(venueKey(venue), (bid + ask) / 2);
+    const key = venueKey(venue);
+    if (this.isOpen(venue)) {
+      const book = this.book(venue);
+      const isOption = this.instrumentsBySymbol.get(venue.symbol)?.kind === "option";
+      const bid = book.best("buy", PLAYER) ?? (isOption ? 0 : null);
+      const ask = book.best("sell", PLAYER);
+      if (bid !== null && ask !== null) this.middles.set(key, (bid + ask) / 2);
+    }
+    this.pastMiddles.get(key)?.push(this.middle(venue));
   }
 
   private deskFor(name: string): Desk {
+    const now = () => this.now;
     return {
-      tick: this.now,
+      get tick() {
+        return now();
+      },
       book: (venue) => this.book(venue),
       middle: (venue) => this.middle(venue),
+      isOpen: (venue) => this.isOpen(venue),
       position: (symbol) => this.positions.get(`${name}:${symbol}`) ?? 0,
       tradesLastTick: () => this.tape.slice(this.previousTradesStart, this.tickTradesStart),
       place: (venue, side, limit, quantity) => this.place(name, venue, side, limit, quantity),

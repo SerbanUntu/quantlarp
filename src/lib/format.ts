@@ -37,12 +37,24 @@ export function secondsAt({ opensAt, secondsPerTick }: Level, tick: number): num
   return opensAt + tick * secondsPerTick;
 }
 
-/** Writes the market time of a tick, such as `09:30`. */
+/** Writes the market time of a tick, such as `09:30`, or `Day 12` in levels that count days. */
 export function formatClock(level: Level, tick: number): string {
-  return formatSeconds(secondsAt(level, tick));
+  return formatSeconds(level, secondsAt(level, tick));
 }
 
-export function formatSeconds(seconds: number): string {
+/** Writes how much market time a candle covers, such as `3 minute candles`. */
+export function formatCandleLength({ candleTicks, secondsPerTick }: Level): string {
+  const minutes = (candleTicks * secondsPerTick) / 60;
+  return minutes < 60 ? `${minutes} minute candles` : `${minutes / 60} hour candles`;
+}
+
+/** Writes a volatility, such as `20.5%`. */
+export function formatVolatility(volatility: number): string {
+  return `${(volatility * 100).toFixed(1)}%`;
+}
+
+export function formatSeconds({ countsDays }: Level, seconds: number): string {
+  if (countsDays) return `Day ${Math.floor(seconds / 86_400) + 1}`;
   const minutes = Math.floor(seconds / 60);
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${pad(Math.floor(minutes / 60) % 24)}:${pad(minutes % 60)}`;

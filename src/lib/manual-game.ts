@@ -1,5 +1,6 @@
+import { type Venue, venueKey } from "@/domain/instrument";
 import type { Level } from "@/levels/level";
-import { CandleBuilder } from "@/market/candles";
+import { type Candle, CandleBuilder } from "@/market/candles";
 import type { PlayerAction } from "@/market/market-view";
 import { Session, type SessionResult } from "@/scoring/session";
 
@@ -9,11 +10,11 @@ export type Speed = (typeof SPEEDS)[number];
 /** Runs a level in real time for a player who trades through manual trading. */
 export class HandGame {
   readonly session: Session;
-  readonly candles: CandleBuilder;
   result: SessionResult | null = null;
   isPaused = false;
   speed: Speed = 1;
 
+  private readonly candles = new Map<string, CandleBuilder>();
   private version = 0;
   private timer: ReturnType<typeof setInterval> | null = null;
   private readonly listeners = new Set<() => void>();
@@ -23,10 +24,19 @@ export class HandGame {
     seed: string,
   ) {
     this.session = new Session(level, seed);
+  }
+
+  /** Gives the candles of one market up to now. */
+  candlesOf(venue: Venue): readonly Candle[] {
     const { market } = this.session;
-    const first = market.tape[0]?.tick ?? 0;
-    this.candles = new CandleBuilder(level.candleTicks, market.tape[0]?.price ?? 1);
-    this.candles.extend(market.tape, first, market.tick);
+    const key = venueKey(venue);
+    const listed = market.instruments.find(({ symbol }) => symbol === venue.symbol)?.listing?.from;
+    const first = Math.max(market.firstTick, listed ?? market.firstTick);
+    const known =
+      this.candles.get(key) ?? new CandleBuilder(market, venue, this.level.candleTicks, first);
+    this.candles.set(key, known);
+    known.extend();
+    return known.candles;
   }
 
   subscribe = (listener: () => void): (() => void) => {
@@ -66,7 +76,6 @@ export class HandGame {
   private tick(): void {
     const { session } = this;
     session.step();
-    this.candles.extend(session.market.tape, session.market.tick, session.market.tick);
     if (session.isOver) {
       this.stop();
       this.result = session.result();

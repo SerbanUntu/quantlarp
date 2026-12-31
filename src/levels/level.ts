@@ -2,7 +2,7 @@ import type { MarketSetup } from "@/market/market";
 import type { Strategy } from "@/market/market-view";
 import type { SeededRandom } from "@/market/random";
 
-export type Panel = "chart" | "book" | "trades" | "news";
+export type Panel = "chart" | "book" | "trades" | "news" | "exchanges" | "futures" | "options";
 
 export interface Debrief {
   readonly mechanism: readonly string[];
@@ -29,6 +29,8 @@ export interface Level {
   readonly tickMillis: number;
   readonly opensAt: number;
   readonly secondsPerTick: number;
+  readonly countsDays?: boolean;
+  readonly showsBrokers?: boolean;
   readonly candleTicks: number;
   readonly smallestReference: number;
   readonly goals: Goals;

@@ -7,15 +7,20 @@ import { Panel } from "@/components/layout/panel";
 import { AccountPanel } from "@/components/trading/account-panel";
 import { Briefing } from "@/components/trading/briefing";
 import { Debrief } from "@/components/trading/debrief";
+import { ExchangeBooks } from "@/components/trading/exchange-books";
+import { FuturesTable } from "@/components/trading/futures-table";
 import { NewsFeed } from "@/components/trading/news-feed";
+import { OptionsTable } from "@/components/trading/options-table";
 import { OrderBookTable } from "@/components/trading/order-book";
 import { OrderEntry } from "@/components/trading/order-entry";
 import { TradeList } from "@/components/trading/trade-list";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { type Venue, venueKey } from "@/domain/instrument";
 import type { Level } from "@/levels/level";
-import { formatClock } from "@/lib/format";
+import { formatCandleLength, formatClock } from "@/lib/format";
 import { HandGame, SPEEDS, type Speed } from "@/lib/manual-game";
+import { quoteOptions } from "@/market/option-quotes";
 import { progressStore } from "@/progress/progress-store";
 
 function TimeBar({ game }: { game: HandGame }) {
@@ -65,15 +70,33 @@ function Desk({ game }: { game: HandGame }) {
   const version = useSyncExternalStore(game.subscribe, game.readVersion, game.readVersion);
   const [kind, setKind] = useState<"market" | "limit">("market");
   const [limitPrice, setLimitPrice] = useState("");
-  const { level, session, candles, isPaused } = game;
+  const [chosen, setChosen] = useState<string | null>(null);
+  const { level, session, isPaused } = game;
   const { market } = session;
-  const venue = market.venues[0];
-  const instrument = market.instruments[0];
+  const { venues, instruments, exchanges } = market;
+  const venue = venues.find((candidate) => venueKey(candidate) === chosen) ?? venues[0];
+  const instrument = instruments.find(({ symbol }) => symbol === venue?.symbol);
   if (!venue || !instrument) return null;
 
   const has = (panel: Level["panels"][number]) => level.panels.includes(panel);
+  const key = venueKey(venue);
   const book = market.book(venue);
   const orders = market.openOrders();
+  const ownOrders = orders.filter((order) => venueKey(order.venue) === key);
+  const options = has("options") ? quoteOptions(market, level.secondsPerTick) : [];
+  const isAlone = venues.length === 1;
+  const depth = isAlone ? 10 : 5;
+  const exchangeName =
+    exchanges.length > 1 ? (exchanges.find(({ id }) => id === venue.exchange)?.name ?? null) : null;
+  const choose = (next: Venue) => {
+    if (venueKey(next) === key) return;
+    setChosen(venueKey(next));
+    setLimitPrice("");
+  };
+  const chooseSymbol = (symbol: string) => {
+    const next = venues.find((candidate) => candidate.symbol === symbol);
+    if (next) choose(next);
+  };
   const pickPrice = (price: number) => {
     setKind("limit");
     setLimitPrice((price / 100).toFixed(2));
@@ -97,46 +120,88 @@ function Desk({ game }: { game: HandGame }) {
         <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_17rem_17rem] gap-px">
           <div className="flex min-h-0 min-w-0 flex-col gap-px">
             <Panel
-              title={`${instrument.symbol}, ${instrument.name}`}
-              className="flex-[3]"
+              title={`${instrument.symbol}, ${instrument.name}${exchangeName ? ` on ${exchangeName}` : ""}`}
+              className="min-h-48 flex-[3]"
               aside={
-                <span className="text-xs text-muted-foreground">
-                  {(level.candleTicks * level.secondsPerTick) / 60} minute candles
-                </span>
+                <span className="text-xs text-muted-foreground">{formatCandleLength(level)}</span>
               }
             >
               <PriceChart
+                key={key}
                 level={level}
-                candles={candles.candles}
-                trades={market.account.trades}
+                candles={game.candlesOf(venue)}
+                trades={market.account.trades.filter((trade) => venueKey(trade) === key)}
                 news={market.news}
-                openOrders={orders}
+                openOrders={ownOrders}
                 version={version}
               />
             </Panel>
-            {has("news") && has("book") && (
-              <Panel title="News" className="flex-1">
-                <NewsFeed level={level} news={market.news} />
+            {has("futures") && (
+              <Panel title="Futures" className="shrink-0">
+                <FuturesTable
+                  level={level}
+                  market={market}
+                  selected={venue.symbol}
+                  onSelect={chooseSymbol}
+                />
+              </Panel>
+            )}
+            {has("options") && (
+              <Panel
+                title={`Options that expire on ${formatClock(level, options[0]?.instrument.listing?.until ?? 0)}`}
+                className="shrink-0"
+              >
+                <OptionsTable
+                  market={market}
+                  quotes={options}
+                  selected={venue.symbol}
+                  onSelect={chooseSymbol}
+                />
+              </Panel>
+            )}
+            {has("exchanges") && (
+              <Panel title="Order books" className="shrink-0">
+                <ExchangeBooks
+                  market={market}
+                  orders={orders}
+                  selected={venue}
+                  onSelect={choose}
+                  onPick={(next, price) => {
+                    choose(next);
+                    pickPrice(price);
+                  }}
+                />
               </Panel>
             )}
           </div>
           <div className="flex min-h-0 flex-col gap-px">
             {has("book") && (
-              <Panel title="Order book" className="shrink-0">
+              <Panel
+                title={isAlone ? "Order book" : `Order book of ${venue.symbol}`}
+                className="shrink-0"
+              >
                 <OrderBookTable
-                  bids={book.levels("buy", 10)}
-                  asks={book.levels("sell", 10)}
-                  own={orders}
+                  bids={book.levels("buy", depth)}
+                  asks={book.levels("sell", depth)}
+                  own={ownOrders}
+                  depth={depth}
                   onPick={pickPrice}
                 />
               </Panel>
             )}
             {has("trades") && (
-              <Panel title="Recent trades" className="flex-1">
-                <TradeList level={level} tape={market.tape} />
+              <Panel
+                title={
+                  isAlone
+                    ? "Recent trades"
+                    : `Trades ${exchangeName ? `on ${exchangeName}` : `of ${venue.symbol}`}`
+                }
+                className="flex-1"
+              >
+                <TradeList level={level} tape={market.tape} venue={venue} />
               </Panel>
             )}
-            {has("news") && !has("book") && (
+            {has("news") && (
               <Panel title="News" className="flex-1">
                 <NewsFeed level={level} news={market.news} />
               </Panel>
@@ -144,8 +209,9 @@ function Desk({ game }: { game: HandGame }) {
           </div>
           <Panel title="Your orders">
             <OrderEntry
-              exchange={venue.exchange}
-              symbol={venue.symbol}
+              venue={venue}
+              instrument={instrument}
+              exchangeName={exchangeName}
               position={market.account.positionIn(venue.symbol)}
               kind={kind}
               onKindChange={setKind}
@@ -157,6 +223,7 @@ function Desk({ game }: { game: HandGame }) {
             <AccountPanel
               market={market}
               lossLimit={level.goals.maximumLoss}
+              options={options}
               onSend={(action) => game.send(action)}
             />
           </Panel>

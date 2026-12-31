@@ -1,6 +1,7 @@
 import type { Venue } from "@/domain/instrument";
 import type { NewsItem } from "@/domain/order";
 import type { Level } from "@/levels/level";
+import { moveTo } from "@/levels/orders";
 import type { Desk, SimulatedTrader } from "@/market/market";
 import type { MarketView, PlayerAction, Strategy } from "@/market/market-view";
 import type { SeededRandom } from "@/market/random";
@@ -138,13 +139,6 @@ class Newsroom implements SimulatedTrader {
   }
 }
 
-function goTo(view: MarketView, target: number): PlayerAction[] {
-  const change = target - (view.positions[SYMBOL] ?? 0);
-  if (change === 0) return [];
-  const side = change > 0 ? "buy" : "sell";
-  return [{ kind: "place", venue: VENUE, side, limit: null, quantity: Math.abs(change) }];
-}
-
 function moodOf(headline: string): Mood | null {
   for (const mood of [1, -1] as const) {
     if (WIRE_NEWS[mood].includes(headline) || CHATTER_NEWS[mood].includes(headline)) return mood;
@@ -171,7 +165,7 @@ class Reference implements Strategy {
           ];
     }
     const step = this.plan.find(({ tick }) => tick === view.tick);
-    return step ? goTo(view, step.target) : [];
+    return step ? moveTo(view, VENUE, step.target) : [];
   }
 }
 
@@ -188,8 +182,8 @@ class BelieveEverything implements Strategy {
       this.openAt = view.tick + 6;
       this.closeAt = view.tick + 50;
     }
-    if (view.tick === this.openAt) return goTo(view, this.target);
-    if (view.tick === this.closeAt) return goTo(view, 0);
+    if (view.tick === this.openAt) return moveTo(view, VENUE, this.target);
+    if (view.tick === this.closeAt) return moveTo(view, VENUE, 0);
     return [];
   }
 }

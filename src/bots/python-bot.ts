@@ -2,6 +2,7 @@ import type { PyodideInterface } from "pyodide";
 import { z } from "zod";
 import type { Venue } from "@/domain/instrument";
 import type { OwnTrade } from "@/market/account";
+import { PLAYER } from "@/market/market";
 import type { MarketView, PlayerAction } from "@/market/market-view";
 
 const ordersSchema = z.array(
@@ -16,6 +17,12 @@ const replySchema = z.union([
 /** Thrown when the player's code fails, with a message meant for the player. */
 export class BotError extends Error {}
 
+const OWN_BROKER = "You";
+
+function brokerOf(trader: string): string {
+  return trader === PLAYER ? OWN_BROKER : trader;
+}
+
 type Call = (argument: string) => string;
 
 function ask(call: Call, argument: string): string | null {
@@ -28,7 +35,19 @@ function ask(call: Call, argument: string): string | null {
 export class PythonBot {
   private readonly run: Call;
 
-  constructor(python: PyodideInterface, code: string) {
+  /**
+   * Loads the player's code.
+   *
+   * @param python the running Python
+   * @param code the player's code
+   * @param showsBrokers whether the bot may see who sent each order
+   * @throws BotError if the code cannot be loaded
+   */
+  constructor(
+    python: PyodideInterface,
+    code: string,
+    private readonly showsBrokers: boolean,
+  ) {
     ask(python.globals.get("load_bot") as Call, code);
     this.run = python.globals.get("run_bot") as Call;
   }
@@ -42,7 +61,7 @@ export class PythonBot {
    * @throws BotError if the code fails or returns something invalid
    */
   decide(view: MarketView, ownTrades: readonly OwnTrade[]): PlayerAction[] {
-    const answer = ask(this.run, writeState(view, ownTrades));
+    const answer = ask(this.run, writeState(view, ownTrades, this.showsBrokers));
     const orders = ordersSchema.safeParse(JSON.parse(answer ?? "[]"));
     if (!orders.success) throw new BotError("run returned an order with an invalid price");
     const venues = new Map(view.books.map(({ venue }) => [venue.symbol, venue] as const));
@@ -60,7 +79,11 @@ export class PythonBot {
   }
 }
 
-function writeState(view: MarketView, ownTrades: readonly OwnTrade[]): string {
+function writeState(
+  view: MarketView,
+  ownTrades: readonly OwnTrade[],
+  showsBrokers: boolean,
+): string {
   return JSON.stringify({
     tick: view.tick,
     ticks: view.ticks,
@@ -75,15 +98,17 @@ function writeState(view: MarketView, ownTrades: readonly OwnTrade[]): string {
         },
       ]),
     ),
-    trades: view.trades.map(({ venue, price, quantity, takerSide }) => [
+    trades: view.trades.map(({ venue, price, quantity, takerSide, taker }) => [
       venue.symbol,
       price,
       takerSide === "buy" ? quantity : -quantity,
+      showsBrokers ? brokerOf(taker) : null,
     ]),
     myTrades: ownTrades.map(({ symbol, side, price, quantity }) => [
       symbol,
       price,
       side === "buy" ? quantity : -quantity,
+      showsBrokers ? OWN_BROKER : null,
     ]),
     news: view.news.map(({ headline, source }) => [headline, source]),
   });
