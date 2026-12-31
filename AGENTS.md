@@ -1,0 +1,3 @@
+QuantLarp is a desktop web app that teaches trading through puzzles. Each level is a simulated market with a hidden mechanism. The player works out the mechanism, trades on it through manual trading or with a Python bot, and earns up to three stars. It runs fully in the browser, without accounts, and is deployed on Vercel.
+
+Read @docs/IMPLEMENTATION_PLAN.md for a comprehensive high-level overview of the project architecture and of what future implementation work will require, so you keep extensibility and maintainability in mind. Refer to @docs/STYLE_GUIDE.md for how to contribute (must read before making changes), and @docs/TECH_STACK.md for more details regarding the technologies used.

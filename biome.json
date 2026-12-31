@@ -1,0 +1,37 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": ["**", "!**/*.md", "!.claude", "!pnpm-lock.yaml"]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100,
+    "lineEnding": "auto"
+  },
+  "css": { "parser": { "tailwindDirectives": true } },
+  "linter": { "enabled": true },
+  "overrides": [
+    {
+      "includes": ["src/domain/**", "src/market/**", "src/levels/**", "src/scoring/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "react": "The simulator must stay free of React.",
+                  "react-dom": "The simulator must stay free of React.",
+                  "next": "The simulator must stay free of Next.js."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

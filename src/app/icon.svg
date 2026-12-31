@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>QuantLarp</title>
+  <rect width="32" height="32" rx="5" fill="#12181d" />
+  <g fill="none" stroke="#ffffff" stroke-width="3.5">
+    <rect x="4.75" y="7.75" width="11.5" height="15.5" rx="4.5" />
+    <path d="M11 18.5 L17.5 26" />
+    <path d="M21.75 6 V23.25 H29" />
+  </g>
+</svg>
